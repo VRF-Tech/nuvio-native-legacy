@@ -348,7 +348,7 @@ void audioext_escolher(const char *url, const char *cabecalhos, const char *nome
     snprintf(cabMarca, sizeof cabMarca, "%s", cabecalhos ? cabecalhos : "");
     snprintf(nomeMarca, sizeof nomeMarca, "%s", nome ? nome : "");
     snprintf(alvoMarca, sizeof alvoMarca, "%s", alvoAtual);
-    offsetMs = 0; offsetGeracao++; offsetSuave = 0; posAtual = -1; velocidadePpm = 0; kandN = 0; kandN = 0; velocidadePpm = 0;
+    offsetMs = 0; offsetGeracao++; offsetSuave = 0; posAtual = -1; velocidadePpm = 0; kandN = 0;
     faixaMarca = -1; dicaAtiva = 0; offsetLembrado = 0;
   }
   epOutro = 0;   // audioext_episodio_outro after the pick, for another episode's version

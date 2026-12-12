@@ -458,8 +458,51 @@ static void ass_diag(const char *s) {
  * MKV's fonts arrived stays on the fallback (Arial) even after they are added.
  * Fallbacks since the last ass_set_fonts + an attached font added since then
  * -> the next load rebuilds the selector (ass_aplicar_fontes_locked), once. */
-static int assFallbacks;      // "Using default font" since the last ass_set_fonts (atomic)
+static int assFallbacks;      // fallback font picks since the last ass_set_fonts (atomic)
 static int assFonteNovaTarde; // an attached font was added since the last ass_set_fonts (assTrava)
+
+/* Letters and digits of a font name, lower case: "Times New Roman" and
+ * "TimesNewRomanPSMT" share "timesnewroman". 0 when the name has a byte
+ * outside ASCII (a localised family is not comparable to its PostScript name). */
+static size_t ass_nome_chave(const char *s, size_t n, char *out, size_t max) {
+  size_t k = 0;
+  for (size_t i = 0; i < n && s[i]; i++) {
+    unsigned char c = (unsigned char)s[i];
+    if (c >= 0x80) return 0;
+    if (c >= 'A' && c <= 'Z') c = (unsigned char)(c - 'A' + 'a');
+    if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))) continue;
+    if (k + 1 >= max) return 0;
+    out[k++] = (char)c;
+  }
+  out[k] = 0;
+  return k;
+}
+/* A fontconfig system (the Linux build, libass 0.17.1) answers an unknown
+ * family with another one and never says "Using default font":
+ *   fontselect: (NuvioFontTest-Regular, 400, 0) -> .../DejaVuSans.ttf, 0, DejaVuSans
+ * The family asked for and the PostScript name picked share no prefix: a
+ * fallback. "Arial" -> "ArialMT" or "Open Sans" -> "OpenSans-Regular" do,
+ * and are the family itself. */
+static int ass_fontselect_trocou(const char *linha) {
+  static const char marca[] = "fontselect: (";
+  const char *p = strstr(linha, marca), *virg, *seta, *ps;
+  char pedida[128], achada[128];
+  size_t a, b;
+  if (!p || strstr(linha, "Using default font")) return 0;
+  p += sizeof marca - 1;
+  if (*p == '@') p++;   // vertical-writing request: the same family
+  virg = strchr(p, ',');
+  seta = strstr(p, ") -> ");
+  if (!virg || !seta || virg > seta) return 0;
+  ps = strrchr(seta, ',');
+  if (!ps) return 0;
+  for (ps++; *ps == ' '; ps++) {}
+  if (!strcmp(ps, "(none)")) return 0;
+  a = ass_nome_chave(p, (size_t)(virg - p), pedida, sizeof pedida);
+  b = ass_nome_chave(ps, strlen(ps), achada, sizeof achada);
+  if (!a || !b) return 0;
+  return strncmp(pedida, achada, a < b ? a : b) != 0;
+}
 
 static void ass_mensagem(int nivel, const char *fmt, va_list args, void *dados) {
   char linha[768];
@@ -471,6 +514,7 @@ static void ass_mensagem(int nivel, const char *fmt, va_list args, void *dados) 
    * only the old wording was matched, so the late-font rebuild never ran and
    * fallen-back families stayed on the app's font until the app restarted. */
   if (strstr(linha, "Using default font")) __atomic_add_fetch(&assFallbacks, 1, __ATOMIC_RELAXED);
+  else if (ass_fontselect_trocou(linha)) __atomic_add_fetch(&assFallbacks, 1, __ATOMIC_RELAXED);
   /* So ate MSGL_INFO (4), o mesmo corte do callback padrao do libass (que
    * para em 5). Os niveis 6-7 sao depuracao por quadro e por glifo. */
   if (nivel > 4) return;

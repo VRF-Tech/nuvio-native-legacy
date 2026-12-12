@@ -27,7 +27,6 @@
 #include <strings.h>
 #include <ctype.h>
 #include "bidi.h"
-#include "tbburn.h"
 #include "layout.h"
 
 // --- identity -------------------------------------------------------------------

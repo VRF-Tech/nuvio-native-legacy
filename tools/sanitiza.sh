@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runner OBRIGATORIO de sanitizadores (fase 0 do docs/plans/rust-mapa.md).
-# Roda a suite existente de tests/ com ASan+UBSan e, SEPARADAMENTE, os 31
+# Roda a suite existente de tests/ com ASan+UBSan e, SEPARADAMENTE, os 32
 # testes de fio com ThreadSanitizer. Nunca os dois no mesmo build: TSan e
 # address sao mutuamente exclusivos e o compilador aborta a mistura.
 #
@@ -21,7 +21,7 @@ LOGS=$(mktemp -d "${TMPDIR:-/tmp}/nuvio-sanitiza.XXXXXX") || exit 1
 RES="$LOGS/resultados"; : > "$RES"
 mkdir -p "$LOGS/asan" "$LOGS/thread"
 
-# Os 31 scripts com -fsanitize=thread fora de comentario. Lista estatica de
+# Os 32 scripts com -fsanitize=thread fora de comentario. Lista estatica de
 # proposito: e o contrato do job TSan e nao deve depender de grep no proprio
 # runner (o runner e a unica fonte de "quem roda com TSan").
 TSAN_TESTS="autosync cacheboost capmkv capmkv_url_longa cateps_corrida
@@ -96,7 +96,7 @@ if [ "$modo" != thread ]; then
 fi
 
 if [ "$modo" != asan ]; then
-  echo "== ThreadSanitizer (31 testes de fio, serial) =="
+  echo "== ThreadSanitizer (32 testes de fio, serial) =="
   for t in $TSAN_TESTS; do rodar "$t.sh" thread; done
 fi
 

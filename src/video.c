@@ -3095,6 +3095,7 @@ static long agoraMs(void) {
 
 static int tocarInterno(const char *url, int comDV);
 static void pararSessao(void);
+static void arqPedidaLimpar(void);
 
 // Recarrega a fonte corrente e, quando o load terminar, devolve faixas e
 // posicao (o loadCompleted aplica: faixas primeiro, posicao depois). Serve a
@@ -3407,6 +3408,7 @@ static int tocarFonte(const char *url, int modoTrailer) {
   dvRecuado = 0;
   dtsTentou = 0; dtsRevisao = dtsCargaRevisao = 0; dtsSaida[0] = 0; dtsNativePending = 0; dtsEstado = 0;
   extSoAudio = 0; extReabrirPend = 0;
+  arqPedidaLimpar();   // a track picked for the previous source is not this one's
   audioext_inicio_reproducao(url);
   extPedidoVisto = audioext_pedido_geracao();
   dtsHabilitado = dts_playback_enabled() && dtsLiberadoNestaTv();
@@ -3755,8 +3757,18 @@ static void dlBombear(void) {
 // while another version plays the player lists that one's tracks, so the
 // file's own are the ones seen before it started.
 static VideoFaixa arqProprias[NV_FAIXA_MAX];
-static int nArqProprias, arqPedida = -1;
+static int nArqProprias;
 static char arqPropriasUrl[NV_MEDIA_URL_MAX];
+// The row picked on a language page while the other version played, kept BY
+// VALUE with its source: the reload that brings the file's own audio back may
+// list the tracks in another order or count, and arqProprias is refreshed
+// from that new list before the pick is matched. pararSessao runs inside that
+// same reload (recarregarMesmaFonte, iniciarDts), so it must not clear this;
+// leaving the video (video_parar) and a new source (tocarFonte) do.
+static VideoFaixa arqPedidaFaixa;
+static int arqPedidaAtiva;
+static char arqPedidaUrl[NV_MEDIA_URL_MAX];
+static void arqPedidaLimpar(void) { arqPedidaAtiva = 0; arqPedidaUrl[0] = 0; }
 static void arqPropriasBombear(void) {
   if (!extOutraTocando() && !audioext_carregando()) {
     if (nAudio > 0 || strcmp(arqPropriasUrl, urlAtual)) {
@@ -3767,13 +3779,14 @@ static void arqPropriasBombear(void) {
   }
   // Picked on a language page while the other version played: once this
   // file's own audio is back, that track.
-  if (arqPedida >= 0 && !extOutraTocando() && !extReabrirPend && pronto) {
-    const VideoFaixa *q = arqPedida < nArqProprias ? &arqProprias[arqPedida] : NULL;
+  if (arqPedidaAtiva && strcmp(arqPedidaUrl, urlAtual)) arqPedidaLimpar();
+  if (arqPedidaAtiva && !extOutraTocando() && !extReabrirPend && pronto) {
+    const VideoFaixa *q = &arqPedidaFaixa;
     int k, row = -1;
-    for (k = 0; q && k < nAudio && row < 0; k++)
+    for (k = 0; k < nAudio && row < 0; k++)
       if (!strcmp(faixaAudio[k].idioma, q->idioma) && !strcmp(faixaAudio[k].codec, q->codec) && faixaAudio[k].canais == q->canais &&
           !strcmp(faixaAudio[k].nome, q->nome)) row = k;
-    arqPedida = -1;
+    arqPedidaLimpar();
     if (row >= 0 && row != audioAtual) video_escolher_audio(row);
   }
 }
@@ -3792,7 +3805,9 @@ void video_escolher_audio_arquivo(int i) {
   if (!extOutraTocando() && !audioext_carregando()) { video_escolher_audio(i); return; }
   if (i < 0 || i >= nArqProprias) return;
   printf("[doador] back to this file's own audio at %.1f s (picked on the language page)\n", posSeg); fflush(stdout);
-  arqPedida = i;
+  arqPedidaFaixa = arqProprias[i];
+  snprintf(arqPedidaUrl, sizeof arqPedidaUrl, "%s", urlAtual);
+  arqPedidaAtiva = 1;
   audioext_original();
 }
 void video_bombear(void) {
@@ -4361,6 +4376,7 @@ void video_parar(void) {
   nv_recon_zerar(&recon);
   reconErroPend = 0;
   capmkv_zerar();   // fio de capitulos em voo nao alimenta o proximo titulo (como no .tpk)
+  arqPedidaLimpar();   // Voltar / outro item: a escolha pendente nao segue para o proximo titulo
   pararSessao();
 }
 

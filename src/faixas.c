@@ -14,6 +14,7 @@
 #else
 #endif
 #include "video.h"
+#define NV_PASSO_DEFINIR
 #include "passo.h"
 #include "xtream.h"
 #include "addons.h"
@@ -44,7 +45,6 @@
 #include "faixasmkv.h"
 #include "audioext.h"
 #if defined(NV_TPK) || defined(NV_WEBOS)
-#include "passo.h"
 #include "dts/doador_tpk.h"
 #include "dts/dts_hls_tpk.h"
 #else

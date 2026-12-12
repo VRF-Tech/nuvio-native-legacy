@@ -67,6 +67,7 @@ __attribute__((weak)) void juntosui_abrir_convidar_player(void) {}
 #include "cenas.h"
 #include "video.h"
 #include "audioext.h"
+#define NV_DUBLE_PASSO
 #include "passo.h"
 #include "seekprobe.h"
 #include "faixas.h"

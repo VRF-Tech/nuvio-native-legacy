@@ -367,10 +367,10 @@ IGNORAR_FUNCAO = {
     # tambem ficam em portugues no vetor e so viram ingles no desenho. i18n()
     # aqui prenderia a lista no idioma de quando a tela abriu.
     "ajustes.c:167",
-    # legendasui.c:365 (chaveIdioma) devolve ling_nome() CRU como CHAVE de
+    # legendasui.c:364 (chaveIdioma) devolve ling_nome() CRU como CHAVE de
     # grupo: so strcmp, snprintf de chave de foco e hash. O nome desenhado vem
     # de nomeIdioma(), que traduz.
-    "legendasui.c:365",
+    "legendasui.c:364",
 }
 
 def achar_rotulo_sem_i18n(txt, linha_de, ctx_fn, re_desenho, re_nao_e_tela, nome_arq):

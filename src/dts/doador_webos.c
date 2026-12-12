@@ -179,6 +179,7 @@ int doa_legendas(int fonte, DoaLegInfo *out, int max) {
 }
 int doa_legenda_tempos(int fonte, int k, double *t, int max) {
   int n = 0;
+  if (!t || max <= 0) return 0;
   pthread_mutex_lock(&trava);
   if (fonte >= 0 && fonte < 2 && k >= 0 && k < fo[fonte].nLeg) {
     n = fo[fonte].leg[k].n < max ? fo[fonte].leg[k].n : max;
